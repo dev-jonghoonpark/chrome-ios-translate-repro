@@ -1,0 +1,27 @@
+# run 3: window.onerror in the page world (no Web Inspector)
+# [TRREPRO] lines (local time HHMMSS)
+024418 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=0 url=http://localhost:8080/a
+024418 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+024445 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=0 url=http://localhost:8080/a
+024445 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+024500 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+024500 [TRREPRO] 4 InjectTranslateScript bytes=16647
+024500 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+024509 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+024509 [TRREPRO] 4 InjectTranslateScript bytes=16647
+024509 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+024520 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+024520 [TRREPRO] 4 InjectTranslateScript bytes=16647
+024520 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+024534 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+024534 [TRREPRO] 4 InjectTranslateScript bytes=16647
+024534 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+024618 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+024618 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+
+# window.onerror reports received by serve.mjs (UTC; local = UTC+9)
+2026-12-29T17:45:10.610Z n=1 RangeError: Maximum call stack size exceeded. @ http://localhost:8080/a:199:68 | stack: @http://localhost:8080/a:199:68 | @http://localhost:8080/a:196:249 | @http://localhost:8080/a:199:39 | @http://localhost:8080/a:206:51 | Ck@http://localhost:8080/a:236:377 | Ak@http://localhost:8080/a:236:70
+2026-12-29T17:45:10.689Z n=2 RangeError: Maximum call stack size exceeded. @ http://localhost:8080/a:195:146 | stack: @http://localhost:8080/a:195:146 | @http://localhost:8080/a:205:423 | @http://localhost:8080/a:206:312 | Ak@http://localhost:8080/a:236:26 | Ck@http://localhost:8080/a:236:403 | Ak@http://localhost:8080/a:236:70
+2026-12-29T17:45:20.693Z n=3 RangeError: Maximum call stack size exceeded. @ http://localhost:8080/a:199:39 | stack: @http://localhost:8080/a:199:39 | @http://localhost:8080/a:206:51 | Ck@http://localhost:8080/a:236:377 | Ak@http://localhost:8080/a:236:70 | Ck@http://localhost:8080/a:236:403 | Ak@http://localhost:8080/a:236:70
+2026-12-29T17:45:30.895Z n=4 RangeError: Maximum call stack size exceeded. @ http://localhost:8080/a:199:68 | stack: @http://localhost:8080/a:199:68 | @http://localhost:8080/a:196:249 | @http://localhost:8080/a:199:39 | @http://localhost:8080/a:206:51 | Ck@http://localhost:8080/a:236:377 | Ak@http://localhost:8080/a:236:70
+2026-12-29T17:45:44.176Z n=5 RangeError: Maximum call stack size exceeded. @ http://localhost:8080/a:196:249 | stack: @http://localhost:8080/a:196:249 | @http://localhost:8080/a:199:39 | @http://localhost:8080/a:206:51 | Ck@http://localhost:8080/a:236:377 | Ak@http://localhost:8080/a:236:70 | Ck@http://localhost:8080/a:236:403

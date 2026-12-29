@@ -11,8 +11,25 @@
     <a href="/a" data-link>상품 목록</a> |
     <a href="/b" data-link>장바구니</a>
   </nav>
+  <p id="onerror-log" translate="no" class="notranslate" style="font:12px monospace;color:#b00">window.onerror: 0</p>
   <main id="app"></main>
   <script>
+    // Page-world error handler: shows whether errors thrown by the injected
+    // translate script (isolated world) reach the page's window.onerror.
+    // Each hit is also sent to serve.mjs as GET /__onerror?... so it shows up
+    // in the server log.
+    let onerrorCount = 0;
+    window.onerror = (message, source, line, col, error) => {
+      onerrorCount++;
+      document.getElementById('onerror-log').textContent =
+        `window.onerror: ${onerrorCount} (last: ${message} @ ${source || '-'}:${line}:${col})`;
+      const q = new URLSearchParams({
+        n: onerrorCount, message, source: source || '', line, col,
+        stack: (error && error.stack || '').split('\n').slice(0, 6).join(' | '),
+      });
+      fetch('/__onerror?' + q).catch(() => {});
+    };
+
     // Minimal SPA: same-document navigation via history.pushState only.
     const pages = {
       '/': '<h1>안녕하세요</h1><p>이 페이지는 단일 페이지 애플리케이션입니다. 링크를 누르면 문서를 새로 불러오지 않고 내용만 바뀝니다.</p>',
