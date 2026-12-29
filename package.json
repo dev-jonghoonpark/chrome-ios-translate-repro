@@ -1,0 +1,14 @@
+{
+  "name": "chrome-ios-translate-repro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reproduces infinite recursion in the Google Translate Element library when Chrome for iOS re-injects the translate script on SPA navigation",
+  "type": "module",
+  "scripts": {
+    "repro": "node repro.mjs both 5",
+    "serve": "node serve.mjs 8080"
+  },
+  "devDependencies": {
+    "playwright": "1.58.2"
+  }
+}

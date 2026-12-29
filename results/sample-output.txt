@@ -1,0 +1,33 @@
+
+=== once (5 SPA navigations) ===
+el_main loads      : 1
+library state      : {"libReady":true,"errorCode":0}
+page errors        : 0
+stack overflow errs: 0
+
+=== reinject (5 SPA navigations) ===
+el_main loads      : 6
+library state      : {"libReady":true,"errorCode":0}
+page errors        : 5
+stack overflow errs: 5
+first overflow     : Maximum call stack size exceeded.
+RangeError: Maximum call stack size exceeded.
+    at unknown (http://127.0.0.1:52198/:196:249)
+    at unknown (http://127.0.0.1:52198/:199:39)
+    at unknown (http://127.0.0.1:52198/:206:51)
+    at Ck (http://127.0.0.1:52198/:236:377)
+    at Ak (http://127.0.0.1:52198/:236:70)
+    at Ck (http://127.0.0.1:52198/:236:403)
+    at Ak (http://127.0.0.1:52198/:236:70)
+    at Ck (http://127.0.0.1:52198/:236:403)
+    at Ak (http://127.0.0.1:52198/:236:70)
+    at Ck (http://127.0.0.1:52198/:236:403)
+    at Ak (http://127.0.0.1:52198/:236:70)
+    at Ck (http://127.0.0.1:52198/:236:403)
+    at Ak (http://127.0.0.1:52198/:236:70)
+    at Ck (http://127.0.0.1:52198/:236:403)
+    at Ak (http://127.0.0.1:52198/:236:70)
+    at Ck (http://127.0.0.1:52198/:236:403)
+    at Ak (http://127.0.0.1:52198/:236:70)
+    at Ck (http://127.0.0.1:52198/:236:403)
+    at Ak (http://127.0.0.1:52198/:236:70)

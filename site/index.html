@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPA 번역 재현</title>
+</head>
+<body>
+  <nav>
+    <a href="/" data-link>홈</a> |
+    <a href="/a" data-link>상품 목록</a> |
+    <a href="/b" data-link>장바구니</a>
+  </nav>
+  <main id="app"></main>
+  <script>
+    // Minimal SPA: same-document navigation via history.pushState only.
+    const pages = {
+      '/': '<h1>안녕하세요</h1><p>이 페이지는 단일 페이지 애플리케이션입니다. 링크를 누르면 문서를 새로 불러오지 않고 내용만 바뀝니다.</p>',
+      '/a': '<h1>상품 목록</h1><p>오늘의 추천 상품을 확인해 보세요. 가격과 재고는 매일 바뀝니다.</p>',
+      '/b': '<h1>장바구니</h1><p>장바구니에 담긴 상품이 없습니다. 쇼핑을 계속해 주세요.</p>',
+    };
+    function render() {
+      document.getElementById('app').innerHTML = pages[location.pathname] || pages['/'];
+    }
+    window.spaNavigate = (path) => { history.pushState({}, '', path); render(); };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[data-link]');
+      if (!a) return;
+      e.preventDefault();
+      spaNavigate(a.getAttribute('href'));
+    });
+    addEventListener('popstate', render);
+    render();
+  </script>
+</body>
+</html>
