@@ -1,10 +1,12 @@
-# 시뮬레이터 확인 지시서: Chrome iOS가 SPA 이동 때 번역 스크립트를 다시 주입하는가
+# 시뮬레이터 확인 지시서: Chrome iOS가 같은 문서에 번역 스크립트를 다시 주입하는가
 
 Playwright 재현(`README.md`)에서는 "재주입되면 `Ak`/`Ck` 무한 재귀가 난다"까지 증명했습니다. 이 문서에서는 남은 가정인 **"실제 Chrome iOS가 pushState 이동 때 재주입한다"**를 확인합니다. 배포 중인 Chrome iOS와 **같은 버전의 Chromium을 직접 빌드**해서 iOS 시뮬레이터로 돌립니다.
 
 사람이 따라 해도 되고, 다른 Mac의 Claude Code에 이 파일을 주고 진행시켜도 됩니다.
 
 작성일 2026-12-29. 버전 번호는 진행하는 날 기준으로 다시 확인하세요(0단계).
+
+> **2026-12-30 실행 결과**: v160 시뮬레이터에서 확인을 마쳤습니다. pushState 이동은 로그 `1 → 2`에서 멈췄고 재주입되지 않았습니다. 반면 시나리오 B(원문 보기 → 다시 번역)에서는 매번 재주입됐고, `RangeError`(`Ak`/`Ck`)가 났습니다. 결과는 `README.md`와 `results/simulator/`에 있습니다. 실제로 걸린 시간은 소스 받기 4분, 빌드 1시간 30분(Apple M2, 16GB)이었고, 빌드 폴더는 3.2GB였습니다.
 
 ---
 
@@ -53,7 +55,7 @@ Spotlight가 빌드 폴더를 인덱싱하면 빌드가 크게 느려집니다. 
 mkdir -p ~/chromium && cd ~/chromium
 git clone https://chromium.googlesource.com/chromium/tools/depot_tools.git
 export PATH="$HOME/chromium/depot_tools:$HOME/chromium/depot_tools/python-bin:$PATH"
-gclient --version   # 처음 실행 때 depot_tools가 자체 도구를 내려받음
+gclient help > /dev/null   # 처음 실행 때 depot_tools가 자체 도구를 내려받음 (--version 옵션은 없음)
 ```
 
 새 터미널에서도 쓰려면 이 `export` 줄을 `~/.zprofile`에 추가합니다.
@@ -131,22 +133,25 @@ ls out/Release-iphonesimulator/Chromium.app
 ```bash
 # 시뮬레이터 준비. 기기 언어는 영어(기본값) 그대로 둡니다. 페이지가 한국어여야 번역이 제안됩니다.
 xcrun simctl list devices available | grep -i iphone
-xcrun simctl boot "iPhone 17"          # 목록에 있는 기기 이름 아무거나
-open -a Simulator
+xcrun simctl boot "iPhone 18 Pro"      # 목록에 있는 기기 이름 아무거나
+open -a Simulator 2>/dev/null || open /Applications/Xcode.app/Contents/Applications/DeviceHub.app
+#  └ Xcode 27에는 Simulator.app이 없고 DeviceHub.app이 그 역할을 합니다.
 
-# 설치 후 stdout/stderr를 붙여서 실행
 APP=~/chromium/ios/src/out/Release-iphonesimulator/Chromium.app
 BUNDLE_ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
 xcrun simctl install booted "$APP"
-xcrun simctl launch --console-pty --terminate-running-process booted "$BUNDLE_ID" 2>&1 \
-  | tee ~/chromium/trrepro.log | grep --line-buffered TRREPRO
+
+# GOOGLE_API_KEY: 개인 빌드는 API 키가 없어서 Translate 메뉴가 꺼져 있습니다.
+#   아무 값이나 넣으면 키 검사(HasAPIKeyConfigured)를 통과하고, 번역 자체는 정상 동작합니다.
+#   simctl은 SIMCTL_CHILD_ 접두어가 붙은 환경 변수를 앱에 넘깁니다.
+# --stderr: LOG(ERROR)가 이 파일에 쌓입니다. --console-pty는 백그라운드에서 쓰면 실행 직후 끊깁니다.
+SIMCTL_CHILD_GOOGLE_API_KEY=dummy xcrun simctl launch --terminate-running-process \
+  --stderr=$HOME/chromium/trrepro.log booted "$BUNDLE_ID"
+tail -f ~/chromium/trrepro.log | grep --line-buffered TRREPRO
 ```
 
-`--console-pty`로 `[TRREPRO]` 로그가 보이지 않으면 다른 터미널에서 시스템 로그를 봅니다.
-
-```bash
-xcrun simctl spawn booted log stream --level debug --predicate 'eventMessage CONTAINS "TRREPRO"'
-```
+- 시스템 로그로도 볼 수 있습니다: `xcrun simctl spawn booted log show --last 10m --style compact --predicate 'category == "chromium_logging"'`
+- **`xcrun simctl openurl`은 쓰지 마세요.** 기본 브라우저인 Safari로 열립니다. 상태 표시줄 왼쪽 위에 `◀ Chromium`이 보이면 Safari에 있는 것입니다. Safari에도 자체 번역이 있어서 헷갈리기 쉽습니다. URL은 Chromium 주소창에 직접 입력하세요.
 
 재현 페이지 서버는 또 다른 터미널에서 띄웁니다.
 
@@ -174,13 +179,17 @@ cd /path/to/chrome-ios-translate-repro && node serve.mjs 8080
    - `el_main` 요청 횟수
    - Console의 `RangeError: Maximum call stack size exceeded`와 그 스택(`Ak`/`Ck` 같은 함수 이름, 줄·열 번호)
 6. **대조군**: 새 탭에서 같은 페이지를 열고, 번역을 켜지 **않은** 채 똑같이 이동합니다. 4~5번 로그가 없어야 정상입니다.
+7. **시나리오 B: 같은 문서에서 다시 번역**: 새 탭에서 페이지를 열고, 이동하지 않은 채 "번역 → 원문 보기 → 다시 번역"을 **5번 이상** 반복합니다. 매번 2~3초씩 기다립니다. 5번과 같은 항목을 기록합니다.
+   - 이 시나리오를 넣은 이유: `TranslateManager::FilterIsTranslatePossible`은 `IsPageTranslated()`가 `true`이면 번역을 시작하지 않습니다. 그리고 `LanguageState`는 같은 문서 안의 이동에서는 상태를 초기화하지 않습니다. 그래서 pushState 이동(4번)은 로그 2에서 끊길 수 있습니다. 반면 데스크톱(`translate_agent.cc`)은 `IsTranslateLibAvailable()`로 이미 주입했는지 확인하는데, iOS의 `TranslateController::InjectTranslateScript`에는 이 확인이 없습니다. 그래서 같은 문서에서 `TranslatePage`가 다시 불리면 스크립트도 다시 주입될 것으로 봅니다.
 
 ## 9. 결과 판정
 
 | 관찰 | 결론 |
 |---|---|
 | 이동마다 `1(same_document=1) → 2 → 3 → 4 → 5`가 찍히고, `el_main`이 이동 수만큼 다시 요청되고, 3~4번째 이동부터 `RangeError` | **가설 확정.** 이슈 초안의 "확인하지 못함"을 이 결과로 바꿉니다 |
-| `1`은 찍히는데 `2` 이후가 없음 | 언어 감지 후 자동 번역으로 이어지지 않음 → 이 경로는 아님. 다른 재주입 원인을 찾아야 함 |
+| `1`은 찍히는데 `2` 이후가 없음 | 언어 감지 결과가 `InitiateTranslation`까지 가지 않음 (예: `notranslate`, 감지 실패) |
+| `1 → 2`까지 찍히고 `3` 이후가 없음 | `FilterIsTranslatePossible`(이미 번역됨) 같은 필터가 막음 → pushState 경로는 아님. 시나리오 B 결과로 판단 |
+| 시나리오 B에서 매번 `3 → 4 → 5`, `el_main` 반복 요청, `RangeError` | **같은 문서 재주입 확정.** 원인은 iOS 주입 단계에 이미 주입했는지 확인하는 과정이 없다는 것(데스크톱과 차이) |
 | `2`, `3`은 찍히지만 `4`가 없음 | 드라이버 단에서 막힘. `IsPageValid` 등 조건을 확인 |
 | `4`는 찍히지만 `RangeError`가 없음 | 재주입은 확정. 재귀 조건(횟수, 타이밍)을 더 봐야 함. 10번 이상 이동해 보기 |
 | 처음 번역 자체가 안 됨 | 환경 문제(10장 참고). 가설 판단 불가 |

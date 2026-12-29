@@ -1,0 +1,25 @@
+020224.496014 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=0 url=http://localhost:8080/a
+020224.607731 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+020245.127649 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=0 url=http://localhost:8080/a
+020245.204916 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+020433.389634 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+020433.390067 [TRREPRO] 4 InjectTranslateScript bytes=16647
+020433.414409 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020449.677785 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+020449.678039 [TRREPRO] 4 InjectTranslateScript bytes=16647
+020449.718560 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020503.597240 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+020503.597466 [TRREPRO] 4 InjectTranslateScript bytes=16647
+020503.653557 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020522.959084 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+020522.959387 [TRREPRO] 4 InjectTranslateScript bytes=16647
+020523.009006 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020548.980636 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+020548.981407 [TRREPRO] 4 InjectTranslateScript bytes=16647
+020549.041032 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020607.070819 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+020607.071119 [TRREPRO] 4 InjectTranslateScript bytes=16647
+020607.131665 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020620.498546 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+020620.498795 [TRREPRO] 4 InjectTranslateScript bytes=16647
+020620.557274 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)

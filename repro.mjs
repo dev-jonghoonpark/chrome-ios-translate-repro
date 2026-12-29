@@ -1,9 +1,13 @@
 // Emulates how Chrome for iOS injects Google Translate into a page, then
 // compares two scenarios on a minimal pushState SPA:
 //   once     : inject translate script once, then SPA-navigate N times
-//   reinject : re-inject translate script on every SPA navigation
-//              (what IOSLanguageDetectionTabHelper -> TranslateManager ->
-//               IOSTranslateDriver::TranslatePage is suspected to do)
+//   reinject : re-inject translate script between SPA navigations.
+//              The trigger was originally assumed to be the navigation; on a
+//              Chromium v160 simulator build it is actually re-translating in
+//              the same document (e.g. "Show original" -> translate again),
+//              which re-runs TranslateJavaScriptFeature::InjectTranslateScript
+//              without checking whether the library is already loaded.
+//              The injection itself is identical, so the result is the same.
 //
 // Injection mirrors Chromium sources:
 //   components/translate/core/browser/translate_script.cc  (script assembly)

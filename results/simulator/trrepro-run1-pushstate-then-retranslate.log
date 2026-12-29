@@ -1,0 +1,98 @@
+015702.336912 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=0 url=http://localhost:8080/a
+015702.391583 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+015717.210934 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=1
+015717.211049 [TRREPRO] 4 InjectTranslateScript bytes=16646
+015717.249264 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+015806.742473 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015806.751215 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015810.125183 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015810.132144 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015813.245741 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015813.254177 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015815.732120 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015815.741537 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015818.130359 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015818.139516 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015821.046713 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015821.059010 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015824.717155 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015824.729209 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015826.180798 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015826.192936 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015827.169300 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015827.181096 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015828.134677 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015828.142595 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015829.123311 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015829.133783 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015830.124982 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015830.133966 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015832.452645 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015832.464113 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015833.302065 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015833.314676 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015834.034322 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015834.046488 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015834.835650 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015834.848333 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015835.569625 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015835.582494 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015836.306056 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015836.318968 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015837.973361 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015837.987295 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015838.579565 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015838.594509 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015839.096673 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015839.110832 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015839.830824 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015839.845502 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015840.462511 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015840.477186 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015841.007625 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015841.022026 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015842.576729 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015842.593718 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015843.209683 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015843.225960 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015843.780171 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015843.795123 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015844.478372 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015844.495229 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015845.202345 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015845.217409 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015845.827993 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015845.846419 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015847.217091 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015847.234009 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015848.029411 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015848.046482 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015848.579382 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015848.597310 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015849.355093 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+015849.373576 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+015849.998612 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+015850.017179 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015850.754883 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+015850.773057 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+015949.103592 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=1
+015949.104081 [TRREPRO] 4 InjectTranslateScript bytes=16646
+015949.154062 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020000.986498 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=1
+020000.986729 [TRREPRO] 4 InjectTranslateScript bytes=16646
+020001.046426 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020011.020889 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=1
+020011.020977 [TRREPRO] 4 InjectTranslateScript bytes=16646
+020011.061855 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020020.992687 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=1
+020020.992972 [TRREPRO] 4 InjectTranslateScript bytes=16646
+020021.049958 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020030.759586 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=1
+020030.759840 [TRREPRO] 4 InjectTranslateScript bytes=16646
+020030.819913 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020038.886823 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=1
+020038.887179 [TRREPRO] 4 InjectTranslateScript bytes=16646
+020038.943644 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+020053.372261 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=1
+020053.372447 [TRREPRO] 4 InjectTranslateScript bytes=16646
+020053.428376 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)

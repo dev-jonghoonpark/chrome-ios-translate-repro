@@ -1,0 +1,101 @@
+diff --git a/components/language/ios/browser/ios_language_detection_tab_helper.mm b/components/language/ios/browser/ios_language_detection_tab_helper.mm
+index 26f2724a41..958bcc5bfa 100644
+--- a/components/language/ios/browser/ios_language_detection_tab_helper.mm
++++ b/components/language/ios/browser/ios_language_detection_tab_helper.mm
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include "base/logging.h"
+ #include "components/language/ios/browser/ios_language_detection_tab_helper.h"
+ 
+ #include "base/functional/bind.h"
+@@ -131,6 +132,8 @@ void IOSLanguageDetectionTabHelper::DidStartNavigation(
+ void IOSLanguageDetectionTabHelper::DidFinishNavigation(
+     web::WebState* web_state,
+     web::NavigationContext* navigation_context) {
++  LOG(ERROR) << "[TRREPRO] 1 LanguageDetection DidFinishNavigation same_document="
++             << navigation_context->IsSameDocument() << " url=" << navigation_context->GetUrl();
+   DCHECK_EQ(web_state_, web_state);
+   if (navigation_context->IsSameDocument()) {
+     StartLanguageDetection();
+diff --git a/components/translate/core/browser/translate_manager.cc b/components/translate/core/browser/translate_manager.cc
+index f47d3997ad..dba450b297 100644
+--- a/components/translate/core/browser/translate_manager.cc
++++ b/components/translate/core/browser/translate_manager.cc
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include "base/logging.h"
+ #include "components/translate/core/browser/translate_manager.h"
+ 
+ #include <map>
+@@ -148,6 +149,7 @@ base::WeakPtr<TranslateManager> TranslateManager::GetWeakPtr() {
+ }
+ 
+ void TranslateManager::InitiateTranslation(std::string_view page_lang) {
++  LOG(ERROR) << "[TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=" << page_lang;
+   std::unique_ptr<TranslatePrefs> translate_prefs(
+       translate_client_->GetTranslatePrefs());
+   std::string page_language_code =
+diff --git a/components/translate/ios/browser/ios_translate_driver.mm b/components/translate/ios/browser/ios_translate_driver.mm
+index 7cbff34b66..d4134ee1ee 100644
+--- a/components/translate/ios/browser/ios_translate_driver.mm
++++ b/components/translate/ios/browser/ios_translate_driver.mm
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include "base/logging.h"
+ #include "components/translate/ios/browser/ios_translate_driver.h"
+ 
+ #include "base/check_op.h"
+@@ -181,6 +182,7 @@ void IOSTranslateDriver::TranslatePage(int page_seq_no,
+                                        std::string_view translate_script,
+                                        std::string_view source_lang,
+                                        std::string_view target_lang) {
++  LOG(ERROR) << "[TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=" << page_seq_no;
+   if (!IsPageValid(pending_page_seq_no_))
+     return;  // The user navigated away.
+   source_language_ = std::string(source_lang);
+diff --git a/components/translate/ios/browser/translate_controller.mm b/components/translate/ios/browser/translate_controller.mm
+index b3e8821c88..cc6c39cf14 100644
+--- a/components/translate/ios/browser/translate_controller.mm
++++ b/components/translate/ios/browser/translate_controller.mm
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include "base/logging.h"
+ #import "components/translate/ios/browser/translate_controller.h"
+ 
+ #include <cmath>
+@@ -199,6 +200,7 @@ void TranslateController::OnTranslateComplete(const base::DictValue& payload) {
+ 
+ void TranslateController::OnLoadJavascript(url::Origin security_origin,
+                                            const base::DictValue& payload) {
++  LOG(ERROR) << "[TRREPRO] 5 OnLoadJavascript (el_main fetch requested)";
+   const std::string* url_str = payload.FindString("url");
+   const std::string* frame_id = payload.FindString("frameId");
+   if (!url_str || !frame_id) {
+diff --git a/components/translate/ios/browser/translate_java_script_feature.mm b/components/translate/ios/browser/translate_java_script_feature.mm
+index 37ee865dd6..e3fd4fbd92 100644
+--- a/components/translate/ios/browser/translate_java_script_feature.mm
++++ b/components/translate/ios/browser/translate_java_script_feature.mm
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include "base/logging.h"
+ #import "components/translate/ios/browser/translate_java_script_feature.h"
+ 
+ #import "base/check_op.h"
+@@ -59,6 +60,7 @@ void TranslateJavaScriptFeature::RevertTranslation(web::WebFrame* frame) {
+ void TranslateJavaScriptFeature::InjectTranslateScript(
+     web::WebFrame* frame,
+     const std::string script) {
++  LOG(ERROR) << "[TRREPRO] 4 InjectTranslateScript bytes=" << script.size();
+   if (!frame) {
+     return;
+   }
