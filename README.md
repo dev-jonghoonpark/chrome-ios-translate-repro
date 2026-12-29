@@ -17,14 +17,16 @@ Chrome for iOS는 같은 문서에서 번역을 다시 실행할 때 Google 번�
 
 Chromium 소스에 `[TRREPRO]` 로그 5개를 넣어 빌드했습니다(`chromium/add_repro_logs.py`). 절차는 `DEVICE_CHECK.md`에 있습니다.
 
-| # | 로그 지점 | 처음 번역 | pushState 이동 약 24회 | 원문 보기 → 다시 번역 7회 |
+| # | 로그 지점 | 처음 번역 | pushState 이동 약 24회 | 원문 보기 → 다시 번역 6회 |
 |---|---|---|---|---|
 | 1 | `IOSLanguageDetectionTabHelper::DidFinishNavigation` | ✅ | ✅ 매번 `same_document=1` | — |
 | 2 | `TranslateManager::InitiateTranslation` | ✅ `ko` | ✅ 매번 | — |
-| 3 | `IOSTranslateDriver::TranslatePage` | ✅ | ❌ 0회 | ✅ 7회 (같은 `seq`) |
-| 4 | `TranslateJavaScriptFeature::InjectTranslateScript` | ✅ | ❌ 0회 | ✅ 7회 |
-| 5 | `TranslateController::OnLoadJavascript` (`el_main` 요청) | ✅ | ❌ 0회 | ✅ 7회 |
-| | Console `RangeError` | 0 | 0 | **6** (두 번째 주입부터 매번) |
+| 3 | `IOSTranslateDriver::TranslatePage` | 1회 | ❌ 0회 | ✅ 6회 (처음 번역과 같은 `seq`) |
+| 4 | `TranslateJavaScriptFeature::InjectTranslateScript` | 1회 | ❌ 0회 | ✅ 6회 |
+| 5 | `TranslateController::OnLoadJavascript` (`el_main` 요청) | 1회 | ❌ 0회 | ✅ 6회 |
+| | Console `RangeError` | 0 | 0 | **6** (다시 번역할 때마다 1회) |
+
+주입은 이렇게 셉니다. 처음 번역이 1번째 주입이고, 이때는 에러가 없습니다. 그 뒤 다시 번역한 6번(2~7번째 주입)에서 매번 `RangeError`가 1회씩 났습니다. 그래서 같은 문서에 7번 주입하는 동안 에러는 6회입니다(`results/simulator/trrepro-run2-*.log`). pushState 열은 Web Inspector 없이 따로 실행한 결과입니다. 그 실행에서는 이어서 7번 다시 번역해 모두 8번 주입됐는데, Console은 확인하지 않았습니다(`trrepro-run1-*.log`).
 
 ```
 RangeError: Maximum call stack size exceeded.
