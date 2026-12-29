@@ -26,7 +26,7 @@ Chromium 소스에 `[TRREPRO]` 로그 5개를 넣어 빌드했습니다(`chromiu
 | 5 | `TranslateController::OnLoadJavascript` (`el_main` 요청) | 1회 | ❌ 0회 | ✅ 6회 |
 | | Console `RangeError` | 0 | 확인 안 함 (재주입 로그 없음) | **6** |
 
-주입은 이렇게 셉니다. 처음 번역이 1번째 주입이고, 이때는 에러가 없습니다. 그 뒤 다시 번역한 6번(2~7번째 주입)에서는 매번 `RangeError`가 났고, 모두 6회였습니다(`results/simulator/trrepro-run2-*.log`). 한 번 다시 번역할 때 나는 에러 수는 일정하지 않습니다. 아래 `window.onerror` 실행에서는 3번 다시 번역해 5회가 났습니다. pushState 열은 Web Inspector 없이 따로 실행한 결과입니다. 그 실행에서는 Console을 전혀 확인하지 않았습니다. 이동 뒤 이어서 7번 다시 번역해 모두 8번 주입됐습니다(`trrepro-run1-*.log`).
+주입은 이렇게 셉니다. 처음 번역이 1번째 주입이고, 이때는 에러가 없습니다. 그 뒤 다시 번역한 6번(2~7번째 주입)에서는 매번 `RangeError`가 났고, 모두 6회였습니다(`results/simulator/trrepro-run2-*.log`). 한 번 다시 번역할 때 나는 에러 수는 일정하지 않고, 모든 에러가 주입 직후에 나는 것도 아닙니다. pushState 열은 Web Inspector 없이 따로 실행한 결과입니다. 그 실행에서는 Console을 전혀 확인하지 않았습니다. 이동 뒤 이어서 7번 다시 번역해 모두 8번 주입됐습니다(`trrepro-run1-*.log`).
 
 ```
 RangeError: Maximum call stack size exceeded.
@@ -41,7 +41,7 @@ RangeError: Maximum call stack size exceeded.
 ```
 
 - 화면에서는 번역이 정상으로 보입니다.
-- **에러가 페이지의 `window.onerror`까지 전달됩니다.** 번역 스크립트는 isolated world에서 실행되지만, 페이지(main world)에 단 `window.onerror`가 5건을 받았습니다. 처음 번역 1번과 다시 번역 3번을 하는 동안 받은 것이고, 5건 모두 `source`는 페이지 주소, `error.stack`에는 `Ck`/`Ak`가 들어 있었습니다. 그래서 사이트의 JS 에러 수집 도구에는 사이트 자체의 에러처럼 잡힙니다. WebKit의 `ScriptExecutionContext::reportException`이 world를 따지지 않고 문서의 `window`에 `error` 이벤트를 보내기 때문입니다. 자료는 `results/simulator/page-window-onerror.png`와 `trrepro-run3-window-onerror.log`에 있습니다. 확인용 핸들러는 `site/index.html`에 들어 있습니다.
+- 페이지에 단 `window.onerror` 핸들러도 이 에러를 받았습니다. `source`는 페이지 주소였습니다(`results/simulator/page-window-onerror.png`, `trrepro-run3-window-onerror.log`). 확인용 핸들러는 `site/index.html`에 있습니다.
 - 줄 번호와 함수 이름은 Playwright 재현과 같습니다. 열 번호가 1씩 다른 것(377→378)은 도구마다 열을 세는 기준이 달라서입니다.
 - 로그, 스크린샷, 로그 패치 diff, 환경 정보는 `results/simulator/`에 있습니다.
 - 개인 빌드에는 Google API 키가 없어서 Translate 메뉴가 꺼져 있습니다. 실행할 때 `GOOGLE_API_KEY` 환경 변수에 아무 값이나 넣어 키 검사만 통과시켰고, 번역 자체는 정상으로 동작했습니다.

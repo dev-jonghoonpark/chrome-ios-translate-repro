@@ -1,27 +1,55 @@
 # run 3: window.onerror in the page world (no Web Inspector)
-# [TRREPRO] lines (local time HHMMSS)
-024418 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=0 url=http://localhost:8080/a
-024418 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
-024445 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=0 url=http://localhost:8080/a
-024445 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
-024500 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
-024500 [TRREPRO] 4 InjectTranslateScript bytes=16647
-024500 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
-024509 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
-024509 [TRREPRO] 4 InjectTranslateScript bytes=16647
-024509 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
-024520 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
-024520 [TRREPRO] 4 InjectTranslateScript bytes=16647
-024520 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
-024534 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
-024534 [TRREPRO] 4 InjectTranslateScript bytes=16647
-024534 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
-024618 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
-024618 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+# [TRREPRO] lines (simulator local time HHMMSS.micro)
+024418.696992 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=0 url=http://localhost:8080/a
+024418.877257 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+024445.130259 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=0 url=http://localhost:8080/a
+024445.208429 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+024500.293769 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+024500.293875 [TRREPRO] 4 InjectTranslateScript bytes=16647
+024500.333925 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+024509.349629 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+024509.349855 [TRREPRO] 4 InjectTranslateScript bytes=16647
+024509.390111 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+024520.874518 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+024520.874781 [TRREPRO] 4 InjectTranslateScript bytes=16647
+024520.935388 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+024534.155783 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+024534.156206 [TRREPRO] 4 InjectTranslateScript bytes=16647
+024534.217578 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+024618.043087 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+024618.056873 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+024619.189088 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+024619.209052 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+024620.045966 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+024620.069779 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+024620.839497 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+024620.859427 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=ko
+024624.121217 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+024624.121410 [TRREPRO] 4 InjectTranslateScript bytes=16647
+024624.171386 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+024628.339966 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+024628.356428 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+024628.870954 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+024628.891316 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+024629.507572 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/
+024629.528816 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=und
+024630.340512 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/a
+024630.362107 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+024631.039031 [TRREPRO] 1 LanguageDetection DidFinishNavigation same_document=1 url=http://localhost:8080/b
+024631.060783 [TRREPRO] 2 TranslateManager::InitiateTranslation page_lang=en
+024640.922431 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+024640.922625 [TRREPRO] 4 InjectTranslateScript bytes=16647
+024640.980372 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
+024645.605134 [TRREPRO] 3 IOSTranslateDriver::TranslatePage seq=2
+024645.605448 [TRREPRO] 4 InjectTranslateScript bytes=16647
+024645.662275 [TRREPRO] 5 OnLoadJavascript (el_main fetch requested)
 
 # window.onerror reports received by serve.mjs (UTC; local = UTC+9)
+# stack = first 6 frames only. The server was stopped some time after 02:46:45 local,
+# so errors after the last report may not have been recorded.
 2026-12-29T17:45:10.610Z n=1 RangeError: Maximum call stack size exceeded. @ http://localhost:8080/a:199:68 | stack: @http://localhost:8080/a:199:68 | @http://localhost:8080/a:196:249 | @http://localhost:8080/a:199:39 | @http://localhost:8080/a:206:51 | Ck@http://localhost:8080/a:236:377 | Ak@http://localhost:8080/a:236:70
 2026-12-29T17:45:10.689Z n=2 RangeError: Maximum call stack size exceeded. @ http://localhost:8080/a:195:146 | stack: @http://localhost:8080/a:195:146 | @http://localhost:8080/a:205:423 | @http://localhost:8080/a:206:312 | Ak@http://localhost:8080/a:236:26 | Ck@http://localhost:8080/a:236:403 | Ak@http://localhost:8080/a:236:70
 2026-12-29T17:45:20.693Z n=3 RangeError: Maximum call stack size exceeded. @ http://localhost:8080/a:199:39 | stack: @http://localhost:8080/a:199:39 | @http://localhost:8080/a:206:51 | Ck@http://localhost:8080/a:236:377 | Ak@http://localhost:8080/a:236:70 | Ck@http://localhost:8080/a:236:403 | Ak@http://localhost:8080/a:236:70
 2026-12-29T17:45:30.895Z n=4 RangeError: Maximum call stack size exceeded. @ http://localhost:8080/a:199:68 | stack: @http://localhost:8080/a:199:68 | @http://localhost:8080/a:196:249 | @http://localhost:8080/a:199:39 | @http://localhost:8080/a:206:51 | Ck@http://localhost:8080/a:236:377 | Ak@http://localhost:8080/a:236:70
 2026-12-29T17:45:44.176Z n=5 RangeError: Maximum call stack size exceeded. @ http://localhost:8080/a:196:249 | stack: @http://localhost:8080/a:196:249 | @http://localhost:8080/a:199:39 | @http://localhost:8080/a:206:51 | Ck@http://localhost:8080/a:236:377 | Ak@http://localhost:8080/a:236:70 | Ck@http://localhost:8080/a:236:403
+2026-12-29T17:46:34.149Z n=6 RangeError: Maximum call stack size exceeded. @ http://localhost:8080/a:196:249 | stack: @http://localhost:8080/a:196:249 | @http://localhost:8080/a:199:39 | @http://localhost:8080/a:206:51 | Ck@http://localhost:8080/a:236:377 | Ak@http://localhost:8080/a:236:70 | Ck@http://localhost:8080/a:236:403
