@@ -1,32 +1,34 @@
-# Chrome iOS 번역 재주입 → `Ak`/`Ck` 무한 재귀 재현
+# Chrome iOS translate re-injection → `Ak`/`Ck` infinite recursion repro
 
-Chrome for iOS는 같은 문서에서 번역을 다시 실행할 때 Google 번역 스크립트 전체를 다시 주입합니다. 예를 들어 "원문 보기" 후 다시 번역하는 경우입니다. 이렇게 두 번째로 주입되면 Google 번역 라이브러리(`el_main`) 안에서 `RangeError: Maximum call stack size exceeded`가 납니다.
+When Chrome for iOS translates the same document again, it re-injects the whole Google Translate script. One example is "Show original" followed by translating again. After the second injection, the Google Translate library (`el_main`) throws `RangeError: Maximum call stack size exceeded`.
 
-- Chromium iOS v160(현재 Stable)을 직접 빌드해 iOS 시뮬레이터에서 재현했습니다. 자세한 결과는 아래 "시뮬레이터 확인 결과"에 있습니다.
-- Playwright WebKit 재현 스크립트도 있습니다. 같은 주입 방식을 흉내 내서 Chromium을 빌드하지 않고도 재현할 수 있습니다.
+- Reproduced on the iOS simulator with a local build of Chromium iOS v160 (current Stable). See "Simulator results" below.
+- A Playwright WebKit repro script is also included. It mimics the same injection flow, so you can reproduce the error without building Chromium.
 
-## 원인 (코드 + 시뮬레이터 확인)
+Upstream issue: https://issues.chromium.org/issues/546919943
 
-- iOS의 `TranslateController::InjectTranslateScript`와 `TranslateJavaScriptFeature::InjectTranslateScript`는 `TranslatePage`가 호출될 때마다 revert한 뒤 스크립트 전체를 다시 실행합니다. 이미 주입됐는지는 확인하지 않습니다.
-- 데스크톱의 `components/translate/content/renderer/translate_agent.cc`(`TranslateAgent::TranslateFrame`)는 `IsTranslateLibAvailable()`가 false일 때만 스크립트를 실행합니다.
-- 다시 주입되면 새 `el_main`이 첫 번째 로드 때 만든 전역 상태를 사용합니다. 스택에서도 새 스크립트(Script Element 13)가 첫 번째 `el_main`(Script Element 5)의 `Ak`/`Ck`를 호출하면서 서로를 무한히 부르는 모습이 보입니다.
+## Cause (code + simulator)
 
-처음에는 원인을 "SPA(pushState) 이동 때 재주입"으로 추정했습니다. 하지만 시뮬레이터에서 확인해 보니 **이 추정은 틀렸습니다.** 같은 문서 안에서 이동하면 언어 감지와 `TranslateManager::InitiateTranslation`까지는 다시 실행됩니다. 그러나 페이지가 이미 번역된 상태라서 `FilterIsTranslatePossible`(`IsPageTranslated()`)이 그 뒤를 막습니다. 그래서 재주입되지 않습니다.
+- On iOS, `TranslateController::InjectTranslateScript` and `TranslateJavaScriptFeature::InjectTranslateScript` revert and then re-execute the whole script every time `TranslatePage` is called. They do not check whether the script was already injected.
+- On desktop, `components/translate/content/renderer/translate_agent.cc` (`TranslateAgent::TranslateFrame`) executes the script only when `IsTranslateLibAvailable()` is false.
+- After re-injection, the new `el_main` runs into global state created by the first load. The stack shows the new script (Script Element 13) calling `Ak`/`Ck` from the first `el_main` (Script Element 5), which then call each other without end.
 
-## 시뮬레이터 확인 결과 (2026-12-30, Chromium 160.0.8195.43)
+At first I assumed the trigger was "re-injection on SPA (pushState) navigation". The simulator showed **that assumption was wrong.** A same-document navigation does re-run language detection and `TranslateManager::InitiateTranslation`. But because the page is already translated, `FilterIsTranslatePossible` (`IsPageTranslated()`) stops it there, so nothing is re-injected.
 
-Chromium 소스에 `[TRREPRO]` 로그 5개를 넣어 빌드했습니다(`chromium/add_repro_logs.py`). 절차는 `DEVICE_CHECK.md`에 있습니다.
+## Simulator results (2026-12-30, Chromium 160.0.8195.43)
 
-| # | 로그 지점 | 처음 번역 | pushState 이동 약 24회 | 원문 보기 → 다시 번역 6회 |
+I built Chromium with five `[TRREPRO]` log lines added (`chromium/add_repro_logs.py`). The procedure is in `DEVICE_CHECK.md`.
+
+| # | Log point | Initial translate | ~24 pushState navigations | 6 × Show original → translate again |
 |---|---|---|---|---|
-| 1 | `IOSLanguageDetectionTabHelper::DidFinishNavigation` | ✅ | ✅ 매번 `same_document=1` | — |
-| 2 | `TranslateManager::InitiateTranslation` | ✅ `ko` | ✅ 매번 | — |
-| 3 | `IOSTranslateDriver::TranslatePage` | 1회 | ❌ 0회 | ✅ 6회 (처음 번역과 같은 `seq`) |
-| 4 | `TranslateJavaScriptFeature::InjectTranslateScript` | 1회 | ❌ 0회 | ✅ 6회 |
-| 5 | `TranslateController::OnLoadJavascript` (`el_main` 요청) | 1회 | ❌ 0회 | ✅ 6회 |
-| | Console `RangeError` | 0 | 확인 안 함 (재주입 로그 없음) | **6** |
+| 1 | `IOSLanguageDetectionTabHelper::DidFinishNavigation` | ✅ | ✅ every time, `same_document=1` | — |
+| 2 | `TranslateManager::InitiateTranslation` | ✅ `ko` | ✅ every time | — |
+| 3 | `IOSTranslateDriver::TranslatePage` | 1 | ❌ 0 | ✅ 6 (same `seq` as the initial translate) |
+| 4 | `TranslateJavaScriptFeature::InjectTranslateScript` | 1 | ❌ 0 | ✅ 6 |
+| 5 | `TranslateController::OnLoadJavascript` (`el_main` fetch) | 1 | ❌ 0 | ✅ 6 |
+| | Console `RangeError` | 0 | not captured (no re-injection logged) | **6** |
 
-주입은 이렇게 셉니다. 처음 번역이 1번째 주입이고, 이때는 에러가 없습니다. 그 뒤 다시 번역한 6번(2~7번째 주입)에서는 매번 `RangeError`가 났고, 모두 6회였습니다(`results/simulator/trrepro-run2-*.log`). 한 번 다시 번역할 때 나는 에러 수는 일정하지 않고, 모든 에러가 주입 직후에 나는 것도 아닙니다. pushState 열은 Web Inspector 없이 따로 실행한 결과입니다. 그 실행에서는 Console을 전혀 확인하지 않았습니다. 이동 뒤 이어서 7번 다시 번역해 모두 8번 주입됐습니다(`trrepro-run1-*.log`).
+How injections are counted: the initial translate is injection #1 and throws no error. Each of the 6 re-translations that followed (injections #2–#7) threw a `RangeError`, 6 in total (`results/simulator/trrepro-run2-*.log`). The number of errors per re-translation is not fixed, and not every error arrives right after an injection. The pushState column comes from a separate run without Web Inspector. The console was not checked at all in that run. In it, 7 re-translations after the navigations produced 8 injections in total (`trrepro-run1-*.log`).
 
 ```
 RangeError: Maximum call stack size exceeded.
@@ -40,52 +42,52 @@ RangeError: Maximum call stack size exceeded.
   ...
 ```
 
-- 화면에서는 번역이 정상으로 보입니다.
-- 페이지에 단 `window.onerror` 핸들러도 이 에러를 받았습니다. `source`는 페이지 주소였습니다(`results/simulator/page-window-onerror.png`, `trrepro-run3-window-onerror.log`). 확인용 핸들러는 `site/index.html`에 있습니다.
-- 줄 번호와 함수 이름은 Playwright 재현과 같습니다. 열 번호가 1씩 다른 것(377→378)은 도구마다 열을 세는 기준이 달라서입니다.
-- 로그, 스크린샷, 로그 패치 diff, 환경 정보는 `results/simulator/`에 있습니다.
-- 개인 빌드에는 Google API 키가 없어서 Translate 메뉴가 꺼져 있습니다. 실행할 때 `GOOGLE_API_KEY` 환경 변수에 아무 값이나 넣어 키 검사만 통과시켰고, 번역 자체는 정상으로 동작했습니다.
+- The page still looks correctly translated.
+- A `window.onerror` handler on the page also received this error, with the page URL as `source` (`results/simulator/page-window-onerror.png`, `trrepro-run3-window-onerror.log`). The handler is in `site/index.html`.
+- Line numbers and function names match the Playwright repro. Column numbers differ by 1 (377→378) because the tools count columns differently.
+- Logs, screenshots, the log patch diff, and environment details are in `results/simulator/`.
+- Personal builds have no Google API key, so the Translate menu is disabled. I set the `GOOGLE_API_KEY` environment variable to an arbitrary value at launch just to pass the key check. Translation itself worked normally.
 
-## Playwright 재현
+## Playwright repro
 
 ```bash
 npm install
 npx playwright install webkit
-node repro.mjs both 5        # once / reinject 두 시나리오 비교
+node repro.mjs both 5        # compare the once / reinject scenarios
 NO_REVERT=1 node repro.mjs reinject 5
 STACK_LINES=20 node repro.mjs reinject 5
 ```
 
-- 진행 로그는 stderr, 결과 요약은 stdout으로 나갑니다.
-- `translate.googleapis.com`에 실제로 접속합니다. 번역 대상은 `site/index.html`의 한국어 더미 문장뿐입니다.
-- Playwright는 1.58.2로 고정했습니다. macOS 14에서는 1.59 이상이 고정(frozen) WebKit 빌드를 받는데, 이 빌드와 프로토콜이 맞지 않아 `Unknown setting: PushAPIEnabled` 에러가 납니다.
-- `reinject` 시나리오는 SPA 이동 사이사이에 재주입합니다. 이 스크립트를 만들 때는 SPA 이동이 원인이라고 추정했기 때문입니다. 실제 Chrome iOS에서 재주입을 일으키는 건 이동이 아니라 "다시 번역"이지만, 주입 방식은 같아서 재현 결과도 같습니다.
+- Progress goes to stderr, and the result summary goes to stdout.
+- It connects to the real `translate.googleapis.com`. The only text translated is the Korean dummy text in `site/index.html`.
+- Playwright is pinned to 1.58.2. On macOS 14, 1.59+ downloads a frozen WebKit build whose protocol doesn't match, which fails with `Unknown setting: PushAPIEnabled`.
+- The `reinject` scenario re-injects between SPA navigations, because when I wrote the script I assumed SPA navigation was the cause. In real Chrome iOS the trigger is "translate again", not navigation, but the injection flow is the same, so the result is the same.
 
-### 흉내 낸 부분
+### What is mimicked
 
-| Chrome iOS (Chromium 소스) | 이 스크립트 |
+| Chrome iOS (Chromium source) | This script |
 |---|---|
-| `translate_script.cc` `OnScriptFetchComplete`: 변수 선언 + `translate.js` + `installCallbacks` + `element.js`를 try/catch로 감싸 조립 | 같은 순서로 조립. API 키는 빈 문자열이지만 번역은 정상 동작 |
-| `translate_ios.ts` `installCallbacks`: `customJavaScriptLoader`로 네이티브에 스크립트 로드 요청 | `__gCrWeb` 스텁 + `page.exposeFunction` |
-| `translate_controller.mm` `OnLoadJavascript`/`OnScriptLoaded`: 네이티브에서 `el_main`을 받아 메인 프레임에서 실행 | Node에서 fetch 후 `addScriptTag`로 실행. 그래서 스택 URL이 페이지 주소로 찍힘 |
-| `translate_java_script_feature.mm` `InjectTranslateScript`: revert 후 실행, 이미 주입됐는지 확인하지 않음 | 같음 (`NO_REVERT=1`이면 revert 생략) |
+| `translate_script.cc` `OnScriptFetchComplete`: assembles variable declarations + `translate.js` + `installCallbacks` + `element.js`, wrapped in try/catch | Assembled in the same order. The API key is an empty string, but translation works |
+| `translate_ios.ts` `installCallbacks`: asks native code to load scripts via `customJavaScriptLoader` | `__gCrWeb` stub + `page.exposeFunction` |
+| `translate_controller.mm` `OnLoadJavascript`/`OnScriptLoaded`: native code fetches `el_main` and runs it in the main frame | Fetched in Node and run with `addScriptTag`, so the stack URL is the page URL |
+| `translate_java_script_feature.mm` `InjectTranslateScript`: reverts, then executes, without checking for a previous injection | Same (`NO_REVERT=1` skips the revert) |
 
-`vendor/translate.js`와 `vendor/translate_ios.ts`는 Chromium `main`에서 받은 원본입니다(BSD 라이선스). `translate.js`의 기준 커밋은 `20b14a5922a940f1e7b0f1491dec96b0d9b51bb0`입니다.
+`vendor/translate.js` and `vendor/translate_ios.ts` are unmodified copies from Chromium `main` (BSD license). `translate.js` is from commit `20b14a5922a940f1e7b0f1491dec96b0d9b51bb0`.
 
-### 결과 (2026-12-29, WebKit 26.0 / Playwright 1.58.2)
+### Results (2026-12-29, WebKit 26.0 / Playwright 1.58.2)
 
-`el_main` 버전: `translate_http.tr.en_US.zG1sT-91j`
+`el_main` version: `translate_http.tr.en_US.zG1sT-91j`
 
-| 시나리오 | `el_main` 로드 수 | 스택 오버플로 |
+| Scenario | `el_main` loads | Stack overflows |
 |---|---|---|
-| once: 1회 주입 + SPA 이동 5회 | 1 | 0 |
-| reinject: 이동마다 재주입, 5회 | 6 | 5 |
-| reinject + `NO_REVERT=1`, 5회 | 6 | 5 |
-| reinject, 10회 | 11 | 15 |
+| once: 1 injection + 5 SPA navigations | 1 | 0 |
+| reinject: re-inject on every navigation, 5× | 6 | 5 |
+| reinject + `NO_REVERT=1`, 5× | 6 | 5 |
+| reinject, 10× | 11 | 15 |
 
-- 3회 연속 실행해도 결과가 같았습니다.
-- Playwright에서는 재귀가 보통 스크립트 네 번째 로드부터 시작했습니다. 시뮬레이터에서는 두 번째 주입부터 났습니다. 재주입 전 revert 여부와는 관계없습니다.
-- 전체 출력은 `results/sample-output.txt`에 있습니다.
+- Three consecutive runs gave the same results.
+- In Playwright, the recursion usually started at the fourth script load. On the simulator it started at the second injection. Reverting before re-injection makes no difference.
+- Full output is in `results/sample-output.txt`.
 
 ```
 RangeError: Maximum call stack size exceeded.
@@ -99,8 +101,8 @@ RangeError: Maximum call stack size exceeded.
     ...
 ```
 
-## 남은 것
+## Open items
 
-- 실기기에서는 확인하지 않았습니다. 시뮬레이터와 Chromium 빌드로 확인했고, 남는 차이는 `DEVICE_CHECK.md` 10장에 정리했습니다.
-- 실제 사용자 환경에서 "다시 번역" 말고 같은 문서에서 `TranslatePage`가 다시 불리는 다른 경로가 있는지는 확인하지 않았습니다. 대상 언어 변경, 자동 번역 설정 등이 그 후보입니다.
-- 함수 이름(`Ak`/`Ck`)과 줄 번호는 `el_main` 버전에 따라 바뀝니다.
+- Not checked on a physical device. Verified on the simulator and a Chromium build; the remaining differences are listed in section 10 of `DEVICE_CHECK.md`.
+- I did not check whether, in real-world use, any path other than "translate again" calls `TranslatePage` again in the same document. Candidates include changing the target language and auto-translate settings.
+- Function names (`Ak`/`Ck`) and line numbers change with each `el_main` version.
