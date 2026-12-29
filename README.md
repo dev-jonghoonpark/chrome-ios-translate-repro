@@ -86,7 +86,7 @@ STACK_LINES=20 node repro.mjs reinject 5
 | reinject, 10× | 11 | 15 |
 
 - Three consecutive runs gave the same results.
-- In Playwright, the recursion usually started at the fourth script load. On the simulator it started at the second injection. Reverting before re-injection makes no difference.
+- In Playwright, the recursion usually started at the fourth script load. On the simulator it started at the second injection. In this Playwright repro, the recursion also occurred with the revert skipped (`NO_REVERT=1`). That differs from the desktop repro in comment #9 of the upstream issue, and I have not checked why.
 - Full output is in `results/sample-output.txt`.
 
 ```

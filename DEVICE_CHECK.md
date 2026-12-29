@@ -1,68 +1,68 @@
-# 시뮬레이터 확인 지시서: Chrome iOS가 같은 문서에 번역 스크립트를 다시 주입하는가
+# Simulator check: does Chrome iOS re-inject the translate script into the same document?
 
-Playwright 재현(`README.md`)에서는 "재주입되면 `Ak`/`Ck` 무한 재귀가 난다"까지 증명했습니다. 이 문서에서는 남은 가정인 **"실제 Chrome iOS가 pushState 이동 때 재주입한다"**를 확인합니다. 배포 중인 Chrome iOS와 **같은 버전의 Chromium을 직접 빌드**해서 iOS 시뮬레이터로 돌립니다.
+The Playwright repro (`README.md`) proved that re-injection causes the `Ak`/`Ck` infinite recursion. This document checks the remaining assumption: **"real Chrome iOS re-injects on pushState navigation"**. It does so by **building Chromium at the same version** as the shipping Chrome iOS and running it on the iOS simulator.
 
-사람이 따라 해도 되고, 다른 Mac의 Claude Code에 이 파일을 주고 진행시켜도 됩니다.
+A person can follow it, or you can hand this file to Claude Code on another Mac and let it drive.
 
-작성일 2026-12-29. 버전 번호는 진행하는 날 기준으로 다시 확인하세요(0단계).
+Written 2026-12-29. Re-check the version number on the day you run it (step 0).
 
-> **2026-12-30 실행 결과**: v160 시뮬레이터에서 확인을 마쳤습니다. pushState 이동은 로그 `1 → 2`에서 멈췄고 재주입되지 않았습니다. 반면 시나리오 B(원문 보기 → 다시 번역)에서는 매번 재주입됐고, `RangeError`(`Ak`/`Ck`)가 났습니다. 결과는 `README.md`와 `results/simulator/`에 있습니다. 실제로 걸린 시간은 소스 받기 4분, 빌드 1시간 30분(Apple M2, 16GB)이었고, 빌드 폴더는 3.2GB였습니다.
+> **Result of the 2026-12-30 run**: done on a v160 simulator build. pushState navigation stopped at logs `1 → 2` and did not re-inject. Scenario B (Show original → translate again) re-injected every time and threw `RangeError` (`Ak`/`Ck`). Results are in `README.md` and `results/simulator/`. Actual time: 4 minutes to fetch the source, 1 hour 30 minutes to build (Apple M2, 16 GB). The build folder was 3.2 GB.
 
 ---
 
-## 0. 맞출 버전 정하기
+## 0. Pick the version to match
 
-배포 중인 Chrome iOS와 최대한 같아야 하므로 **현재 iOS Stable 버전 태그**로 빌드합니다.
+To stay as close as possible to the shipping Chrome iOS, build the **current iOS Stable version tag**.
 
 ```bash
 curl -s "https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=iOS&num=1" \
   | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['version'])"
-# 2026-12-29 기준: 160.0.8195.43
+# As of 2026-12-29: 160.0.8195.43
 ```
 
-아래에서는 이 값을 `CR_TAG`로 씁니다.
+This value is used as `CR_TAG` below.
 
 ```bash
-export CR_TAG=160.0.8195.43   # 위 결과로 바꾸기
+export CR_TAG=160.0.8195.43   # replace with the result above
 ```
 
-## 1. 준비물
+## 1. Requirements
 
-| 항목 | 요구 사항 | 확인 명령 |
+| Item | Requirement | Check |
 |---|---|---|
-| macOS | Xcode 26 이상을 설치할 수 있는 버전 (macOS 15.6 이상, macOS 27.x면 충분) | `sw_vers` |
-| Xcode | **26.0 이상** (M142부터 강제). v160 빌드 봇은 Xcode 27 시대 도구를 씀 → Apple Silicon이면 최신 Xcode 27.x, Intel이면 Xcode 26.x (Xcode 27은 ARM 전용). iOS 시뮬레이터 런타임도 필요 (Xcode › Settings › Components) | `xcodebuild -version`, `xcrun simctl list runtimes` |
-| 디스크 | 여유 **100GB 정도** (Xcode 설치 후 기준). 히스토리 없는 iOS 소스 약 30~40GB + 심볼 없는 Release `chrome` 빌드 약 20~30GB로 추정, 실측 아님 | `df -h /` |
-| 메모리 | 16GB 이상 (32GB면 여유) | |
-| Node.js | 18 이상 (재현 페이지 서버용) | `node -v` |
-| 이 폴더 | `chrome-ios-translate-repro/` 전체 (개인 GitHub 레포나 AirDrop으로 옮기기) | |
+| macOS | A version that can install Xcode 26 or later (macOS 15.6+; macOS 27.x is fine) | `sw_vers` |
+| Xcode | **26.0 or later** (required since M142). The v160 build bots use Xcode 27-era tools → latest Xcode 27.x on Apple Silicon, Xcode 26.x on Intel (Xcode 27 is ARM-only). An iOS simulator runtime is also needed (Xcode › Settings › Components) | `xcodebuild -version`, `xcrun simctl list runtimes` |
+| Disk | About **100 GB free** after installing Xcode. Estimated (not measured): ~30–40 GB for the iOS source without history + ~20–30 GB for a Release `chrome` build without symbols | `df -h /` |
+| Memory | 16 GB or more (32 GB is comfortable) | |
+| Node.js | 18 or later (for the repro page server) | `node -v` |
+| This folder | The whole `chrome-ios-translate-repro/` (move it via a personal GitHub repo or AirDrop) | |
 
-경로에 공백이 없어야 합니다. 아래 예시는 `~/chromium`을 씁니다.
+The path must not contain spaces. The examples below use `~/chromium`.
 
-**디스크를 아끼는 규칙** (100GB 안에서 끝내려면 꼭 지키기)
+**Rules to save disk** (follow them to stay within 100 GB)
 
-- `fetch --git-cache`를 쓰지 않습니다. 캐시만 약 30GB를 따로 씁니다.
-- `setup-gn.py`를 쓰지 않습니다. 빌드 폴더 4개와 Xcode 프로젝트를 만듭니다. 5장처럼 `gn gen`으로 폴더 하나만 만듭니다.
-- 빌드 타깃은 `chrome`만 씁니다. `gn_all`은 테스트까지 빌드해서 몇 배로 커집니다.
-- `symbol_level = 0`을 유지합니다.
-- 진행 중에 `df -h /`가 15GB 아래로 내려가면 멈춥니다. 디스크가 가득 차면 빌드가 엉뚱한 에러로 실패합니다.
+- Don't use `fetch --git-cache`. The cache alone takes about 30 GB.
+- Don't use `setup-gn.py`. It creates four build folders and an Xcode project. Create a single folder with `gn gen` as in step 5.
+- Build only the `chrome` target. `gn_all` also builds the tests and is several times larger.
+- Keep `symbol_level = 0`.
+- Stop if `df -h /` drops below 15 GB during the process. A full disk makes the build fail with misleading errors.
 
-Spotlight가 빌드 폴더를 인덱싱하면 빌드가 크게 느려집니다. System Settings › Spotlight › Search Privacy에 `~/chromium`을 추가해 두세요.
+Spotlight indexing the build folder slows the build a lot. Add `~/chromium` under System Settings › Spotlight › Search Privacy.
 
-## 2. depot_tools 설치
+## 2. Install depot_tools
 
 ```bash
 mkdir -p ~/chromium && cd ~/chromium
 git clone https://chromium.googlesource.com/chromium/tools/depot_tools.git
 export PATH="$HOME/chromium/depot_tools:$HOME/chromium/depot_tools/python-bin:$PATH"
-gclient help > /dev/null   # 처음 실행 때 depot_tools가 자체 도구를 내려받음 (--version 옵션은 없음)
+gclient help > /dev/null   # on first run depot_tools downloads its own tools (there is no --version option)
 ```
 
-새 터미널에서도 쓰려면 이 `export` 줄을 `~/.zprofile`에 추가합니다.
+To use it in new terminals too, add the `export` line to `~/.zprofile`.
 
-## 3. 소스 받기 (Stable 태그 고정, 히스토리 없이)
+## 3. Fetch the source (pinned to the Stable tag, no history)
 
-`fetch ios`는 `main`을 받기 때문에, 태그를 고정한 `.gclient`를 직접 만듭니다.
+`fetch ios` checks out `main`, so write a `.gclient` pinned to the tag yourself.
 
 ```bash
 mkdir -p ~/chromium/ios && cd ~/chromium/ios
@@ -80,33 +80,33 @@ target_os = ["ios"]
 target_os_only = True
 EOF
 
-gclient sync --no-history -D     # 네트워크에 따라 1~3시간
-cd src && git log -1 --oneline   # 태그 커밋인지 확인
+gclient sync --no-history -D     # 1–3 hours depending on the network
+cd src && git log -1 --oneline   # check that this is the tag commit
 ```
 
-## 4. 로그 패치 적용
+## 4. Apply the log patch
 
-재주입 경로의 다섯 지점에 `[TRREPRO]` 로그를 넣습니다. 함수 동작은 바꾸지 않습니다.
+This adds `[TRREPRO]` logs at five points on the re-injection path. Function behavior is unchanged.
 
-| # | 위치 | 의미 |
+| # | Location | Meaning |
 |---|---|---|
-| 1 | `IOSLanguageDetectionTabHelper::DidFinishNavigation` | 이동 감지 (`same_document=1`이면 pushState) |
-| 2 | `TranslateManager::InitiateTranslation` | 언어 감지 후 번역 시작 판단 |
-| 3 | `IOSTranslateDriver::TranslatePage` | 번역 실행 |
-| 4 | `TranslateJavaScriptFeature::InjectTranslateScript` | **번역 스크립트 주입** |
-| 5 | `TranslateController::OnLoadJavascript` | **`el_main` 다운로드 요청** |
+| 1 | `IOSLanguageDetectionTabHelper::DidFinishNavigation` | Navigation detected (`same_document=1` means pushState) |
+| 2 | `TranslateManager::InitiateTranslation` | Decides whether to start translation after language detection |
+| 3 | `IOSTranslateDriver::TranslatePage` | Runs the translation |
+| 4 | `TranslateJavaScriptFeature::InjectTranslateScript` | **Injects the translate script** |
+| 5 | `TranslateController::OnLoadJavascript` | **Requests the `el_main` download** |
 
 ```bash
-python3 /path/to/chrome-ios-translate-repro/chromium/add_repro_logs.py ~/chromium/ios/src --check   # 미리 보기
+python3 /path/to/chrome-ios-translate-repro/chromium/add_repro_logs.py ~/chromium/ios/src --check   # preview
 python3 /path/to/chrome-ios-translate-repro/chromium/add_repro_logs.py ~/chromium/ios/src
-cd ~/chromium/ios/src && git diff --stat   # 5개 파일만 바뀌었는지 확인
+cd ~/chromium/ios/src && git diff --stat   # check that only 5 files changed
 ```
 
-"function not found"가 나오면 그 버전에서 함수 이름이 바뀐 것입니다. 해당 파일에서 같은 역할을 하는 함수를 찾아 직접 넣으세요. 되돌릴 때는 `git checkout -- components/`입니다.
+If you get "function not found", the function was renamed in that version. Find the function with the same role in that file and add the log by hand. To undo, run `git checkout -- components/`.
 
-## 5. 빌드 (Release, 시뮬레이터)
+## 5. Build (Release, simulator)
 
-배포판과 최대한 가깝게 **Release(`is_debug=false`)**로 빌드합니다. Debug 빌드는 DCHECK 때문에 다른 곳에서 먼저 멈출 수 있습니다.
+Build **Release (`is_debug=false`)** to stay close to the shipping build. A Debug build may stop somewhere else first because of DCHECKs.
 
 ```bash
 cd ~/chromium/ios/src
@@ -121,96 +121,96 @@ gn gen out/Release-iphonesimulator --args='
   enable_remoting = false
   ios_enable_code_signing = false
 '
-autoninja -C out/Release-iphonesimulator chrome   # 첫 빌드 수 시간
+autoninja -C out/Release-iphonesimulator chrome   # first build takes hours
 ls out/Release-iphonesimulator/Chromium.app
 ```
 
-- Intel Mac이라면 `target_cpu = "x64"`로 바꿉니다.
-- `gn gen`이 인자 문제로 실패하면 에러 메시지에 나온 인자만 고치거나 빼고 다시 시도하세요. 최후 수단으로 `ios/build/tools/setup-gn.py`를 쓸 수 있습니다. 이때는 `out/Release-iphonesimulator/args.gn`에 `symbol_level = 0`을 추가하고, 그 폴더만 빌드하세요. 함께 생기는 나머지 폴더(`out/Debug-*`, `out/Release-iphoneos`)는 빌드하지 않습니다. 빌드하지 않으면 거의 용량을 차지하지 않습니다.
+- On an Intel Mac, change to `target_cpu = "x64"`.
+- If `gn gen` fails because of an argument, fix or remove only the argument named in the error and retry. As a last resort you can use `ios/build/tools/setup-gn.py`. In that case add `symbol_level = 0` to `out/Release-iphonesimulator/args.gn` and build only that folder. Don't build the other folders it creates (`out/Debug-*`, `out/Release-iphoneos`); unbuilt, they take almost no space.
 
-## 6. 시뮬레이터 실행 (로그를 보면서)
+## 6. Run on the simulator (while watching logs)
 
 ```bash
-# 시뮬레이터 준비. 기기 언어는 영어(기본값) 그대로 둡니다. 페이지가 한국어여야 번역이 제안됩니다.
+# Prepare the simulator. Keep the device language as English (the default). The page must be Korean for translation to be offered.
 xcrun simctl list devices available | grep -i iphone
-xcrun simctl boot "iPhone 18 Pro"      # 목록에 있는 기기 이름 아무거나
+xcrun simctl boot "iPhone 18 Pro"      # any device name from the list
 open -a Simulator 2>/dev/null || open /Applications/Xcode.app/Contents/Applications/DeviceHub.app
-#  └ Xcode 27에는 Simulator.app이 없고 DeviceHub.app이 그 역할을 합니다.
+#  └ Xcode 27 has no Simulator.app; DeviceHub.app takes its place.
 
 APP=~/chromium/ios/src/out/Release-iphonesimulator/Chromium.app
 BUNDLE_ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
 xcrun simctl install booted "$APP"
 
-# GOOGLE_API_KEY: 개인 빌드는 API 키가 없어서 Translate 메뉴가 꺼져 있습니다.
-#   아무 값이나 넣으면 키 검사(HasAPIKeyConfigured)를 통과하고, 번역 자체는 정상 동작합니다.
-#   simctl은 SIMCTL_CHILD_ 접두어가 붙은 환경 변수를 앱에 넘깁니다.
-# --stderr: LOG(ERROR)가 이 파일에 쌓입니다. --console-pty는 백그라운드에서 쓰면 실행 직후 끊깁니다.
+# GOOGLE_API_KEY: personal builds have no API key, so the Translate menu is disabled.
+#   Any value passes the key check (HasAPIKeyConfigured), and translation itself works.
+#   simctl passes environment variables prefixed with SIMCTL_CHILD_ to the app.
+# --stderr: LOG(ERROR) output goes to this file. --console-pty disconnects right after launch when run in the background.
 SIMCTL_CHILD_GOOGLE_API_KEY=dummy xcrun simctl launch --terminate-running-process \
   --stderr=$HOME/chromium/trrepro.log booted "$BUNDLE_ID"
 tail -f ~/chromium/trrepro.log | grep --line-buffered TRREPRO
 ```
 
-- 시스템 로그로도 볼 수 있습니다: `xcrun simctl spawn booted log show --last 10m --style compact --predicate 'category == "chromium_logging"'`
-- **`xcrun simctl openurl`은 쓰지 마세요.** 기본 브라우저인 Safari로 열립니다. 상태 표시줄 왼쪽 위에 `◀ Chromium`이 보이면 Safari에 있는 것입니다. Safari에도 자체 번역이 있어서 헷갈리기 쉽습니다. URL은 Chromium 주소창에 직접 입력하세요.
+- You can also read the system log: `xcrun simctl spawn booted log show --last 10m --style compact --predicate 'category == "chromium_logging"'`
+- **Don't use `xcrun simctl openurl`.** It opens the default browser, Safari. If you see `◀ Chromium` at the top left of the status bar, you are in Safari. Safari has its own translation, which is easy to confuse. Type the URL into Chromium's address bar instead.
 
-재현 페이지 서버는 또 다른 터미널에서 띄웁니다.
+Start the repro page server in another terminal.
 
 ```bash
 cd /path/to/chrome-ios-translate-repro && node serve.mjs 8080
 ```
 
-## 7. Web Inspector 연결
+## 7. Connect Web Inspector
 
-1. 시뮬레이터의 Chromium에서 **Settings › Content Settings › Web Inspector**를 켜고 앱을 다시 실행합니다. 메뉴 위치는 버전마다 다를 수 있습니다. 이 토글이 `web_view.inspectable`을 켭니다(`ios/web/web_state/web_view_internal_creation_util.mm`).
-2. Mac Safari › Settings › Advanced에서 "Show features for web developers"를 켭니다.
-3. Safari › Develop › (시뮬레이터 이름) › `localhost` 페이지를 엽니다.
-4. Network 탭에서 "Preserve Log"를 켜고, Console 탭도 열어 둡니다.
+1. In Chromium on the simulator, turn on **Settings › Content Settings › Web Inspector** and relaunch the app. The menu location may differ between versions. This toggle enables `web_view.inspectable` (`ios/web/web_state/web_view_internal_creation_util.mm`).
+2. In Mac Safari › Settings › Advanced, turn on "Show features for web developers".
+3. Open Safari › Develop › (simulator name) › the `localhost` page.
+4. Turn on "Preserve Log" in the Network tab, and keep the Console tab open too.
 
-토글을 찾을 수 없으면 **진단용 임시 패치**를 씁니다. `ChromeWebClient::EnableWebInspector`가 항상 `true`를 반환하게 바꾸고 다시 빌드합니다. 번역 동작에는 영향이 없지만, 결과를 정리할 때 이 패치를 썼다고 적어 두세요.
+If you can't find the toggle, use a **temporary diagnostic patch**: make `ChromeWebClient::EnableWebInspector` always return `true` and rebuild. It doesn't affect translation, but note in your results that you used it.
 
-## 8. 확인 절차
+## 8. Procedure
 
-1. Chromium에서 `http://localhost:8080/`을 엽니다. 제목이 "안녕하세요"인 한국어 페이지입니다.
-2. 번역을 켭니다. 주소창의 번역 아이콘이나 `⋯` 메뉴의 "Translate"에서 English를 고릅니다. 제목이 "Hello"로 바뀌면 됩니다.
-3. 여기서 한 번 기록합니다. `[TRREPRO]` 로그, Network 탭의 `el_main` 요청 수(`translate_http`가 들어간 JS)를 남깁니다.
-4. 상단 링크(상품 목록 → 장바구니 → 홈)를 **천천히** 눌러 **6번 이상** 이동합니다. 이동마다 2~3초씩 기다리세요.
-5. 다음을 기록합니다.
-   - 이동마다 나오는 `[TRREPRO]` 로그 순서
-   - `el_main` 요청 횟수
-   - Console의 `RangeError: Maximum call stack size exceeded`와 그 스택(`Ak`/`Ck` 같은 함수 이름, 줄·열 번호)
-6. **대조군**: 새 탭에서 같은 페이지를 열고, 번역을 켜지 **않은** 채 똑같이 이동합니다. 4~5번 로그가 없어야 정상입니다.
-7. **시나리오 B: 같은 문서에서 다시 번역**: 새 탭에서 페이지를 열고, 이동하지 않은 채 "번역 → 원문 보기 → 다시 번역"을 **5번 이상** 반복합니다. 매번 2~3초씩 기다립니다. 5번과 같은 항목을 기록합니다.
-   - 이 시나리오를 넣은 이유: `TranslateManager::FilterIsTranslatePossible`은 `IsPageTranslated()`가 `true`이면 번역을 시작하지 않습니다. 그리고 `LanguageState`는 같은 문서 안의 이동에서는 상태를 초기화하지 않습니다. 그래서 pushState 이동(4번)은 로그 2에서 끊길 수 있습니다. 반면 데스크톱(`translate_agent.cc`)은 `IsTranslateLibAvailable()`로 이미 주입했는지 확인하는데, iOS의 `TranslateController::InjectTranslateScript`에는 이 확인이 없습니다. 그래서 같은 문서에서 `TranslatePage`가 다시 불리면 스크립트도 다시 주입될 것으로 봅니다.
+1. Open `http://localhost:8080/` in Chromium. It is a Korean page titled "안녕하세요".
+2. Turn on translation: pick English from the translate icon in the address bar or `⋯` › "Translate". The title should change to "Hello".
+3. Record once here: the `[TRREPRO]` logs and the number of `el_main` requests in the Network tab (JS whose URL contains `translate_http`).
+4. Click the top links (상품 목록 → 장바구니 → 홈) **slowly**, navigating **6 times or more**. Wait 2–3 seconds after each.
+5. Record:
+   - The order of `[TRREPRO]` logs for each navigation
+   - The number of `el_main` requests
+   - Any `RangeError: Maximum call stack size exceeded` in the Console and its stack (function names such as `Ak`/`Ck`, line and column numbers)
+6. **Control**: open the same page in a new tab and navigate the same way **without** turning on translation. Logs 4–5 should not appear.
+7. **Scenario B: translate again in the same document**: open the page in a new tab and, without navigating, repeat "translate → Show original → translate again" **5 times or more**, waiting 2–3 seconds each time. Record the same items as in step 5.
+   - Why this scenario: `TranslateManager::FilterIsTranslatePossible` doesn't start a translation when `IsPageTranslated()` is `true`, and `LanguageState` isn't reset on same-document navigations. So pushState navigation (step 4) may stop at log 2. Desktop (`translate_agent.cc`) checks for a previous injection with `IsTranslateLibAvailable()`, but iOS's `TranslateController::InjectTranslateScript` has no such check. So if `TranslatePage` is called again in the same document, the script is expected to be re-injected too.
 
-## 9. 결과 판정
+## 9. Interpreting results
 
-| 관찰 | 결론 |
+| Observation | Conclusion |
 |---|---|
-| 이동마다 `1(same_document=1) → 2 → 3 → 4 → 5`가 찍히고, `el_main`이 이동 수만큼 다시 요청되고, 3~4번째 이동부터 `RangeError` | **가설 확정.** 이슈 초안의 "확인하지 못함"을 이 결과로 바꿉니다 |
-| `1`은 찍히는데 `2` 이후가 없음 | 언어 감지 결과가 `InitiateTranslation`까지 가지 않음 (예: `notranslate`, 감지 실패) |
-| `1 → 2`까지 찍히고 `3` 이후가 없음 | `FilterIsTranslatePossible`(이미 번역됨) 같은 필터가 막음 → pushState 경로는 아님. 시나리오 B 결과로 판단 |
-| 시나리오 B에서 매번 `3 → 4 → 5`, `el_main` 반복 요청, `RangeError` | **같은 문서 재주입 확정.** 원인은 iOS 주입 단계에 이미 주입했는지 확인하는 과정이 없다는 것(데스크톱과 차이) |
-| `2`, `3`은 찍히지만 `4`가 없음 | 드라이버 단에서 막힘. `IsPageValid` 등 조건을 확인 |
-| `4`는 찍히지만 `RangeError`가 없음 | 재주입은 확정. 재귀 조건(횟수, 타이밍)을 더 봐야 함. 10번 이상 이동해 보기 |
-| 처음 번역 자체가 안 됨 | 환경 문제(10장 참고). 가설 판단 불가 |
+| Each navigation logs `1(same_document=1) → 2 → 3 → 4 → 5`, `el_main` is re-requested once per navigation, and `RangeError` appears from the 3rd–4th navigation on | **Hypothesis confirmed.** Replace "not confirmed" in the issue draft with this result |
+| `1` is logged but nothing from `2` on | The language detection result doesn't reach `InitiateTranslation` (e.g. `notranslate`, detection failure) |
+| `1 → 2` are logged but nothing from `3` on | A filter such as `FilterIsTranslatePossible` (already translated) stops it → not the pushState path. Decide from scenario B |
+| Scenario B logs `3 → 4 → 5` every time, `el_main` is requested repeatedly, `RangeError` appears | **Same-document re-injection confirmed.** The cause is the missing "already injected" check in the iOS injection step (unlike desktop) |
+| `2` and `3` are logged but not `4` | Blocked in the driver. Check conditions such as `IsPageValid` |
+| `4` is logged but no `RangeError` | Re-injection confirmed. The recursion conditions (count, timing) need more work. Try 10+ navigations |
+| The initial translation itself fails | Environment problem (see section 10). The hypothesis can't be judged |
 
-## 10. 배포 Chrome iOS와 남는 차이 (결과에 같이 적을 것)
+## 10. Remaining differences from shipping Chrome iOS (include these in your results)
 
-| 차이 | 영향 | 줄이는 방법 |
+| Difference | Impact | Mitigation |
 |---|---|---|
-| 브랜드: Chromium이고 Google 내부 코드(`ios_internal`)가 없음 | 번역 경로는 오픈소스 쪽에 있어서 영향이 작을 것으로 봄 | 없음 |
-| 서버 실험 설정(Finch/field trial)이 없음 | 기능 플래그 기본값만 적용됨 | 번역 관련 기능 차이가 의심되면 `--enable-features=...`로 켜서 비교 |
-| Google API 키 없음 | element 라이브러리는 빈 키로도 번역됨(Playwright에서 확인). 다른 Google 서비스 호출은 실패할 수 있음 | 필요하면 [API 키 설정](https://www.chromium.org/developers/how-tos/api-keys) 후 `args.gn`에 추가 |
-| 언어 감지 모델 | 공식 빌드는 서버에서 모델을 받음. 로컬 빌드에서 못 받으면 감지 결과가 다를 수 있음 | 로그 `2`의 `page_lang`이 `ko`인지 확인 |
-| 실기기가 아닌 시뮬레이터 | WebKit은 같은 iOS 버전이면 동일. 성능·타이밍만 다름 | 사용자가 많은 최신 iOS 버전의 런타임 사용 |
-| 로그 패치 | 로그만 추가하고 동작은 그대로 | `git diff`를 결과에 첨부 |
+| Branding: Chromium, without Google-internal code (`ios_internal`) | The translate path is in open source, so the impact is expected to be small | None |
+| No server experiment config (Finch/field trials) | Only feature flag defaults apply | If a translate-related feature difference is suspected, enable it with `--enable-features=...` and compare |
+| No Google API key | The element library translates with an empty key (confirmed in Playwright). Other Google service calls may fail | If needed, [set up API keys](https://www.chromium.org/developers/how-tos/api-keys) and add them to `args.gn` |
+| Language detection model | Official builds download the model from a server. If a local build can't, detection results may differ | Check that `page_lang` in log `2` is `ko` |
+| Simulator, not a physical device | WebKit is the same for the same iOS version. Only performance and timing differ | Use the runtime for the latest iOS version with the most users |
+| Log patch | Only adds logs; behavior unchanged | Attach the `git diff` to your results |
 
-## 11. 남길 결과물
+## 11. Artifacts to keep
 
-- `~/chromium/trrepro.log` (또는 `log stream` 출력)에서 `[TRREPRO]` 줄만 뽑은 것
-- Network 탭 스크린샷 (`el_main` 반복 요청)
-- Console의 `RangeError` 스택 전체
-- `git -C ~/chromium/ios/src diff` (로그 패치)
-- 환경 정보: macOS, Xcode, 시뮬레이터 기기와 iOS 버전, `CR_TAG`
+- The `[TRREPRO]` lines extracted from `~/chromium/trrepro.log` (or `log stream` output)
+- A Network tab screenshot (repeated `el_main` requests)
+- The full `RangeError` stack from the Console
+- `git -C ~/chromium/ios/src diff` (the log patch)
+- Environment: macOS, Xcode, simulator device and iOS version, `CR_TAG`
 
-이 결과를 crbug 이슈에 "확인된 코드 경로"로 적고 로그를 첨부하면 됩니다.
+Put these results in the crbug issue as the "confirmed code path" and attach the logs.
